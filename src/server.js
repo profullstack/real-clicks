@@ -6,6 +6,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { openDb } from './db.js';
+import { startFooterRefresh, withFooters } from './footers.js';
 import { createMailer } from './mail.js';
 import { createMcpHandler } from './mcp.js';
 import { dashboardPage, messagePage, refundPage, vendorsPage, privacyPage, injectDay14 } from './pages.js';
@@ -86,7 +87,7 @@ export function createApp({ db, service, env = process.env }) {
     if (!file.startsWith(ROOT) || !existsSync(file)) return false;
     let data = readFileSync(file);
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
-    if (path === '/' || path === '/index.html') data = Buffer.from(injectDay14(data.toString('utf8'), db.events('day14')));
+    if (path === '/' || path === '/index.html') data = Buffer.from(withFooters(injectDay14(data.toString('utf8'), db.events('day14'))));
     const widget = path.startsWith('/w.');
     res.writeHead(200, { 'content-type': type, 'cache-control': widget ? 'public, max-age=300' : 'public, max-age=60', ...SEC, ...(widget ? { 'access-control-allow-origin': '*', 'cross-origin-resource-policy': 'cross-origin' } : {}) });
     res.end(data);
@@ -216,5 +217,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const db = openDb(process.env.REAL_CLICKS_DB || join(process.env.HOME, '.local/share/real-clicks/real-clicks.db'));
   const service = createService({ db, mailer: createMailer() });
   const port = Number(process.env.PORT || 8829);
+  await startFooterRefresh();
   createServer(createApp({ db, service })).listen(port, process.env.HOST || '127.0.0.1', () => console.log(`real.clicks ${VERSION} on :${port}`));
 }

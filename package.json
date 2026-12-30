@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@profullstack/coinpay-onboard": "^0.5.1",
+    "@profullstack/footer": "^0.10.1",
     "nodemailer": "^7.0.10"
   }
 }
