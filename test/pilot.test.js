@@ -99,3 +99,18 @@ test('http: offer CORS, admin gate, widget served', async () => {
   assert.deepEqual(mcp.result.tools.map((t) => t.name), ['get_offer']);
   server.close();
 });
+
+test('the front page carries the current shared footer, not a baked copy', async () => {
+  const { db, service, env } = setup();
+  const srv = createServer(createApp({ db, service, env }));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const page = await (await fetch(`http://127.0.0.1:${srv.address().port}/`)).text();
+    assert.ok(!page.includes('<!--FOOTERS-->'));
+    assert.equal(page.match(/data-pfs-footer="/g).length, 1);
+    assert.match(page, /ring\/profullstack/);
+    assert.match(page, /pfs-footer__dirs/);
+  } finally {
+    srv.close();
+  }
+});
